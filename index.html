@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>績效組業績系統</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Helvetica Neue',Arial,sans-serif;font-size:14px;background:#f4f6f9;color:#1a1a1a;min-height:100vh}
+/* ── 通用元件 ── */
+.card{background:#fff;border:0.5px solid #e0e0e0;border-radius:12px;padding:16px 20px;margin-bottom:12px}
+.metric{background:#f8f9fa;border-radius:8px;padding:12px 14px}
+.btn{font-size:12px;padding:5px 13px;border-radius:20px;border:0.5px solid #ccc;background:#fff;color:#555;cursor:pointer;transition:all .15s;white-space:nowrap}
+.btn:hover{background:#f0f0f0}
+.btn.g{background:#E1F5EE;color:#085041;border-color:#9FE1CB}
+.btn.b{background:#E6F1FB;color:#0C447C;border-color:#85B7EB}
+.btn.r{background:#FCEBEB;color:#791F1F;border-color:#F09595}
+.btn.primary{background:#185FA5;color:#fff;border-color:transparent}
+.input{font-size:13px;padding:8px 10px;border:0.5px solid #ccc;border-radius:8px;background:#fff;color:#1a1a1a;width:100%}
+.input:focus{outline:none;border-color:#185FA5;box-shadow:0 0 0 2px #E6F1FB}
+.tag{font-size:11px;padding:2px 8px;border-radius:20px;font-weight:500;white-space:nowrap}
+.tl{background:#E1F5EE;color:#085041}
+.tn{background:#E6F1FB;color:#0C447C}
+.tc{background:#FAEEDA;color:#633806}
+.ts2{background:#EAF3DE;color:#27500A}
+.td{background:#FCEBEB;color:#791F1F}
+.tw{background:#FEF3C7;color:#92400E}
+.avatar{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:500;flex-shrink:0}
+.pb{background:#e8e8e8;border-radius:4px;height:5px;overflow:hidden}
+.pf{height:100%;border-radius:4px;transition:width .5s}
+.row{display:flex;align-items:flex-start;gap:8px;padding:9px 0;border-bottom:0.5px solid #eee}
+.row:last-child{border-bottom:none}
+/* ── Modal ── */
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-start;justify-content:center;padding-top:24px;z-index:100}
+.modal{background:#fff;border-radius:12px;padding:20px;width:min(380px,94vw);max-height:90vh;overflow-y:auto;border:0.5px solid #ddd}
+/* ── 表單 ── */
+.fl{margin-bottom:14px}
+.fl label{display:block;font-size:12px;color:#666;margin-bottom:5px;font-weight:500}
+.select{font-size:13px;padding:8px 10px;border:0.5px solid #ccc;border-radius:8px;background:#fff;color:#1a1a1a;width:100%}
+/* ── 年期按鈕格 ── */
+.period-grid{display:flex;flex-wrap:wrap;gap:7px;margin-top:4px}
+.period-btn{font-size:12px;padding:5px 12px;border-radius:8px;border:0.5px solid #ccc;background:#f8f9fa;color:#555;cursor:pointer;transition:all .15s}
+.period-btn:hover{border-color:#0F6E56;color:#085041}
+.period-btn.sel{background:#0F6E56;color:#fff;border-color:#0F6E56;font-weight:500}
+/* ── 勾選框 ── */
+.ci{display:flex;align-items:center;gap:8px;padding:9px 12px;border:0.5px solid #ccc;border-radius:8px;cursor:pointer;user-select:none;transition:all .15s}
+.ci:hover{background:#f5f5f5}
+.ci.ck{background:#E6F1FB;border-color:#185FA5}
+.cb{width:16px;height:16px;border:1.5px solid #ccc;border-radius:4px;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .15s;font-size:11px;color:#fff}
+.ci.ck .cb{background:#185FA5;border-color:#185FA5}
+/* ── 搜尋下拉 ── */
+.sb{position:relative}
+.dd{position:absolute;top:100%;left:0;right:0;background:#fff;border:0.5px solid #ccc;border-radius:8px;z-index:200;max-height:200px;overflow-y:auto;margin-top:2px;box-shadow:0 4px 16px rgba(0,0,0,.1)}
+.di{padding:9px 12px;font-size:12px;cursor:pointer;border-bottom:0.5px solid #f0f0f0}
+.di:last-child{border-bottom:none}
+.di:hover{background:#f5f5f5}
+.di .dc{font-size:10px;color:#999;margin-top:2px}
+/* ── 分區標題 ── */
+.dv{display:flex;align-items:center;gap:8px;margin:14px 0 8px}
+.dv span{font-size:11px;color:#999;white-space:nowrap}
+.dv::before,.dv::after{content:'';flex:1;height:0.5px;background:#eee}
+/* ── 頁籤 ── */
+.tab{font-size:12px;padding:5px 13px;border-radius:20px;border:0.5px solid #ccc;background:#fff;color:#555;cursor:pointer}
+.tab.a{background:#E6F1FB;color:#0C447C;border-color:#85B7EB}
+/* ── Loading ── */
+.loading{display:flex;align-items:center;justify-content:center;padding:32px;gap:10px;color:#999;font-size:13px}
+.spin{width:18px;height:18px;border:2px solid #eee;border-top-color:#185FA5;border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+/* ── Toast ── */
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#1a1a1a;color:#fff;padding:8px 18px;border-radius:20px;font-size:13px;z-index:999;opacity:0;transition:opacity .3s;pointer-events:none}
+.toast.show{opacity:1}
+/* ── 登入頁 ── */
+#login{max-width:320px;margin:3rem auto;padding:0 16px}
+</style>
+</head>
+<body>
+
+<!-- ── 設定區（上線前填入）── -->
+<script>
+// ▼▼▼ 填入你的 Apps Script 網路應用程式 URL ▼▼▼
+const API_URL = 'https://script.google.com/macros/s/AKfycbyoADlfOQVq0-A81DurZZsMexjuBg_SZTNIqElS4yblc-EAp5GU1Odi5qIKtJOw0minZg/exec';
+
+// 商品清單（從 PDF 同步）
+const PRODS = [
+  {name:'富邦人壽雙盈人生外幣分紅終身壽險',code:'PFT',periods:['10年期']},
+  {name:'富邦人壽美富紅盈外幣分紅終身壽險',code:'PFJ',periods:['6年期']},
+  {name:'富邦人壽實在滿溢住院醫療終身健康保險',code:'HAC/HAD',periods:['10年期','20年期','30年期']},
+  {name:'富邦人壽真康泰終身健康保險',code:'HJM',periods:['10年期','20年期']},
+  {name:'富邦人壽美滿豐年外幣分紅終身保險',code:'PFZA/PFZB',periods:['6年期']},
+  {name:'富邦人壽樂享護定期健康保險',code:'XDW',periods:['10年期','15年期','20年期']},
+  {name:'富邦人壽樂長愛定期健康保險',code:'XDV',periods:['10年期','15年期','20年期']},
+  {name:'富邦人壽樂安馨定期健康保險',code:'XDX',periods:['10年期','15年期','20年期']},
+  {name:'富邦人壽金好美滿外幣終身保險',code:'FCG',periods:['2年期']},
+  {name:'富邦人壽憶心相守終身健康保險',code:'LTP',periods:['10年期','20年期','30年期']},
+  {name:'富邦人壽豪愛無憂防癌定期健康保險',code:'CLZ',periods:['10年期','20年期']},
+  {name:'富邦人壽豐鑽年年利率變動型終身保險',code:'ICI',periods:['3年期']},
+  {name:'富邦人壽美盈鴻旺外幣利率變動型終身壽險',code:'FBX',periods:['躉繳','2年期']},
+  {name:'富邦人壽慶豐盈終身保險',code:'XMP',periods:['2年期']},
+  {name:'富邦人壽真馨相守防癌定期健康保險',code:'CLX',periods:['10年期','20年期']},
+  {name:'富邦人壽金盈美滿外幣增額終身壽險',code:'FCF',periods:['躉繳']},
+  {name:'富邦人壽富美鴻旺外幣利率變動型終身壽險',code:'FBU',periods:['躉繳']},
+  {name:'富邦人壽金來寶小額終身壽險',code:'OLA6',periods:['6年期','10年期','15年期','20年期']},
+  {name:'富邦人壽美富豐沛外幣保險',code:'FED',periods:['躉繳']},
+  {name:'富邦人壽美富豐盈外幣保險',code:'FEF',periods:['2年期']},
+  {name:'富邦人壽傳富美滿外幣利率變動型終身壽險',code:'FBQ',periods:['3年期']},
+  {name:'富邦人壽享滿富分紅終身保險',code:'PAN',periods:['6年期','10年期','20年期']},
+  {name:'富邦人壽美年加鑫外幣分紅終身保險',code:'PFVA~PFVD',periods:['2年期','6年期']},
+  {name:'富邦人壽美好優退外幣分紅終身保險',code:'PFWA~PFWF',periods:['6年期']},
+  {name:'富邦人壽富裕長紅增額分紅終身壽險',code:'PAO',periods:['躉繳']},
+  {name:'富邦人壽金卡順心重大傷病保險',code:'SDN',periods:['10年期','15年期','20年期','30年期']},
+  {name:'富邦人壽樂齡滿溢保險',code:'AJJ',periods:['3年期','6年期','10年期','20年期']},
+  {name:'富邦人壽美滿長紅外幣分紅終身壽險',code:'PFU',periods:['躉繳','2年期']},
+  {name:'富邦人壽安康如意終身保險',code:'AJI',periods:['6年期','20年期']},
+  {name:'富邦人壽精準保護防癌定期健康保險',code:'CLW',periods:['10年期']},
+  {name:'富邦人壽樂鑫安長期照顧終身健康保險',code:'LTV',periods:['躉繳']},
+  {name:'富邦人壽美滿富外幣分紅終身保險',code:'PFO',periods:['6年期','10年期','20年期']},
+  {name:'富邦人壽鑫安實在住院醫療終身健康保險',code:'HSZ',periods:['躉繳']},
+  {name:'富邦人壽紅運優外幣分紅終身保險',code:'PFNA~PFNC',periods:['10年期','20年期']},
+  {name:'富邦人壽美好利外幣利率變動型增額終身壽險',code:'FBP',periods:['6年期','10年期','20年期']},
+  {name:'富邦人壽金富裕變額壽險',code:'UOPA/UOPB',periods:['躉繳']},
+  {name:'富邦人壽醫靠安心重大傷病定期健康保險',code:'SDKA/SDKB',periods:['10年期']},
+  {name:'富邦人壽美好安心外幣重大傷病保險',code:'FDC',periods:['2年期','6年期','10年期','15年期','20年期']},
+  {name:'富邦人壽醫保安心重大傷病終身健康保險',code:'SDG',periods:['10年期','15年期','20年期','30年期']},
+  {name:'富邦人壽金卡安心重大傷病保險',code:'SDH',periods:['10年期','15年期','20年期','30年期']},
+  {name:'富邦人壽優卡安心重大傷病健康保險',code:'SDJ',periods:['20年期']},
+  {name:'富邦人壽溢起防癌終身健康保險附約',code:'PCC5',periods:['終身繳費']},
+  {name:'富邦人壽日日心安一年期住院醫療健康保險附約',code:'HJK',periods:['1年期']},
+  {name:'富邦人壽溢卡安心重大傷病一年定期健康保險附約',code:'SDL',periods:['1年期']},
+  {name:'富邦人壽連馨滿溢長期照顧終身健康保險',code:'LTK1',periods:['10年期','20年期','30年期']},
+  {name:'富邦人壽順馨滿溢長期照顧定期健康保險',code:'LTM1',periods:['10年期','20年期','30年期']},
+  {name:'富邦人壽樂齡金安定期健康保險',code:'HJJ',periods:['10年期']},
+  {name:'富邦人壽全鑫一年期住院醫療健康保險附約',code:'HSY',periods:['1年期']},
+  {name:'富邦人壽美利大運外幣利率變動型終身壽險',code:'FBO',periods:['2年期','6年期','8年期']},
+  {name:'富邦人壽活利優退分紅終身保險',code:'PALA~PALC',periods:['3年期','6年期']},
+  {name:'富邦人壽換然醫新定期健康保險',code:'HTB',periods:['10年期']},
+  {name:'富邦人壽澳運傳富外幣利率變動型終身壽險',code:'FBN',periods:['躉繳','2年期']},
+  {name:'富邦人壽順順美利外幣利率變動型終身壽險',code:'FBM',periods:['6年期','10年期','20年期']},
+  {name:'富邦人壽愛實在一年期防癌醫療健康保險附約',code:'HSW',periods:['1年期']},
+  {name:'富邦人壽月月紅富分紅終身保險',code:'PAK',periods:['2年期']},
+  {name:'富邦人壽富好鑽利率變動型增額終身壽險',code:'ICH',periods:['躉繳']},
+  {name:'富邦人壽美年樂活外幣終身保險',code:'FCEA/FCEB',periods:['6年期']},
+  {name:'富邦人壽美利大心外幣利率變動型終身壽險',code:'FAZ',periods:['6年期','8年期']},
+  {name:'富邦人壽樂活年年終身保險',code:'XMNA/XMNB',periods:['6年期']},
+  {name:'富邦人壽金安守護終身健康保險',code:'SIE',periods:['20年期','30年期']},
+  {name:'富邦人壽紅運滿滿外幣分紅終身保險',code:'PFI',periods:['10年期','20年期']},
+  {name:'富邦人壽優富年年分紅養老保險',code:'PAJ',periods:['55@年期','60@年期','65@年期']},
+  {name:'富邦人壽智富紅運外幣分紅終身壽險',code:'PFK',periods:['躉繳','2年期']},
+  {name:'富邦人壽豐盛年年利率變動型終身保險',code:'ICD',periods:['2年期']},
+  {name:'富邦人壽鴻運久久分紅終身壽險',code:'PAI',periods:['6年期','10年期','20年期']},
+  {name:'富邦人壽富利傳家利率變動型終身壽險',code:'IBZ',periods:['躉繳','2年期']},
+  {name:'富邦人壽智富美家外幣利率變動型終身壽險',code:'FAX',periods:['躉繳','2年期']},
+  {name:'富邦人壽紅運長樂增額分紅終身壽險',code:'PAF',periods:['6年期','10年期','20年期']},
+  {name:'富邦人壽紅運多多分紅終身保險',code:'PAG',periods:['3年期']},
+  {name:'富邦人壽紅富美好外幣分紅終身壽險',code:'PFD',periods:['10年期','20年期']},
+  {name:'富邦人壽美紅大吉外幣分紅終身壽險',code:'PFH',periods:['7年期']},
+  {name:'富邦人壽福星雙盈外幣分紅終身保險',code:'PFF',periods:['2年期']},
+  {name:'富邦人壽富豐年終身保險',code:'XMM',periods:['6年期']},
+  {name:'富邦人壽美年紅旺外幣分紅終身保險',code:'PFC',periods:['3年期','6年期']},
+  {name:'富邦人壽美富紅運外幣分紅終身壽險',code:'PFA',periods:['3年期','6年期']},
+  {name:'富邦人壽紅旺年年分紅終身保險',code:'PAC',periods:['6年期']},
+  {name:'富邦人壽優世代平準型定期壽險',code:'SPV1/SPV2',periods:['躉繳','10年期','15年期','20年期','25年期','30年期','35年期','40年期']},
+  {name:'富邦人壽富貴樂齡利率變動型終身壽險',code:'IBS',periods:['7年期']},
+  {name:'富邦人壽樂齡增福防癌定期健康保險',code:'CLQ',periods:['10年期','15年期','20年期']},
+  {name:'富邦人壽新吉好利利率變動型增額終身壽險',code:'IAT2',periods:['6年期','10年期','20年期']},
+  {name:'富邦人壽新吉安終身健康保險',code:'HJB3',periods:['10年期','20年期']},
+  {name:'富邦人壽吉利好運利率變動型增額終身壽險',code:'IBP',periods:['7年期']},
+  {name:'富邦人壽樂齡守護定期健康保險',code:'HJH',periods:['10年期','20年期']},
+  {name:'富邦人壽全心照護終身健康保險',code:'XDN2',periods:['10年期','20年期']},
+  {name:'富邦人壽安享定期壽險',code:'XTW1',periods:['10年期','15年期','20年期','25年期','30年期']},
+  {name:'富邦人壽樂活常青終身健康保險',code:'HJE',periods:['20年期']},
+  {name:'富邦人壽珍給利利率變動型增額終身壽險',code:'IBC',periods:['6年期']},
+  {name:'富邦人壽愛有醫靠醫療定期健康保險',code:'HJD',periods:['20年期']},
+  {name:'富邦人壽吉鑽利利率變動型還本終身保險',code:'IAP',periods:['6年期']},
+  {name:'富邦人壽骨力勇意外骨折傷害保險附約',code:'ADH',periods:['1年期']},
+];
+
+const COMP = [{id:'auto',label:'汽車強制險'},{id:'moto',label:'機車強制險'}];
+const AB = ['#E6F1FB','#E1F5EE','#FAEEDA','#FCEBEB','#EEEDFE','#E1F5EE','#FAEEDA','#E6F1FB','#FCEBEB','#EEEDFE'];
+const AT = ['#185FA5','#0F6E56','#854F0B','#A32D2D','#3C3489','#0F6E56','#854F0B','#185FA5','#A32D2D','#3C3489'];
+const TGT_LIFE = 200, TGT_NON = 30;
+
+// 狀態
+let TOKEN = '', IS_ADMIN = false, MY_ID = '', MY_NAME = '';
+let MEMBERS = [], curM = '', curView = 'myrecords';
+let lifeRecs = [], nonRecs = [];
+let selProd = null, selPeriod = null, chkSet = new Set();
+let searchTmr = null;
+</script>
+
+<!-- ── HTML 骨架 ── -->
+<div id="app">
+  <!-- 登入頁 -->
+  <div id="login">
+    <div style="text-align:center;margin-bottom:24px">
+      <div style="font-size:20px;font-weight:500;margin-bottom:6px">績效組業績系統</div>
+      <div style="font-size:13px;color:#888">富邦人壽</div>
+    </div>
+    <div class="fl">
+      <label>Token（由組長提供）</label>
+      <input class="input" id="login-token" type="password" placeholder="輸入你的 Token">
+    </div>
+    <button class="btn primary" style="width:100%;padding:10px;font-size:14px;border-radius:10px;margin-top:4px" onclick="doLogin()">登入</button>
+    <div id="login-err" style="color:#c00;font-size:12px;text-align:center;margin-top:10px;display:none"></div>
+  </div>
+
+  <!-- 主頁 -->
+  <div id="main" style="display:none;max-width:720px;margin:0 auto;padding:16px">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:8px">
+      <div>
+        <div style="font-size:16px;font-weight:500" id="top-title"></div>
+        <div style="font-size:12px;color:#888;margin-top:2px" id="top-sub"></div>
+      </div>
+      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+        <select id="msel" class="select" style="width:auto;font-size:12px;padding:5px 8px"></select>
+        <div id="vtabs" style="display:flex;gap:6px"></div>
+        <button class="btn" onclick="doLogout()">登出</button>
+      </div>
+    </div>
+    <div id="metrics" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-bottom:14px"></div>
+    <div id="content"></div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<!-- Modal -->
+<div class="modal-bg" id="modal" style="display:none">
+  <div class="modal" id="modal-body"></div>
+</div>
+
+<script>
+// ── API 呼叫 ──────────────────────────────────────────────
+async function apiGet(params) {
+  params.token = TOKEN;
+  const url = API_URL + '?' + new URLSearchParams(params).toString();
+  const res = await fetch(url);
+  return res.json();
+}
+
+async function apiPost(body) {
+  body.token = TOKEN;
+  const res = await fetch(API_URL, {
+    method: 'POST',
+    body: JSON.stringify(body)
+  });
+  return res.json();
+}
+
+// ── 登入 ─────────────────────────────────────────────────
+async function doLogin() {
+  const tk = document.getElementById('login-token').value.trim();
+  if (!tk) { showErr('請輸入 Token'); return; }
+
+  showLoading(true);
+  TOKEN = tk;
+
+  // 先試拉成員清單（admin 才能拉），否則試拉業績來驗證
+  try {
+    const now = new Date();
+    const month = `${now.getFullYear()}/${String(now.getMonth()+1).padStart(2,'0')}`;
+
+    const res = await apiGet({ action:'records', month });
+    if (!res.ok) { TOKEN=''; showErr(res.error||'登入失敗'); showLoading(false); return; }
+
+    // 驗證成功，判斷是否組長
+    // 組長嘗試拉成員清單
+    const mRes = await apiGet({ action:'members' });
+    if (mRes.ok) {
+      IS_ADMIN = true;
+      MEMBERS  = mRes.members;
+      MY_ID    = 'admin';
+      MY_NAME  = '組長';
+    } else {
+      IS_ADMIN = false;
+      // 從拉回的資料反推自己的 ID
+      const first = [...res.life, ...res.non][0];
+      MY_ID   = first ? first.memberId   : '';
+      MY_NAME = first ? first.memberName : TOKEN;
+      MEMBERS = [{ id: MY_ID, name: MY_NAME }];
+    }
+
+    // 進入主頁
+    document.getElementById('login').style.display = 'none';
+    document.getElementById('main').style.display  = '';
+    buildMonthSel();
+    buildTabs();
+    curView = IS_ADMIN ? 'progress' : 'myrecords';
+    await loadAndRender();
+
+  } catch(e) {
+    TOKEN = '';
+    showErr('無法連線，請確認網路或 API_URL 設定');
+  }
+  showLoading(false);
+}
+
+function doLogout() {
+  TOKEN = ''; IS_ADMIN = false; MY_ID = ''; MY_NAME = '';
+  document.getElementById('login').style.display = '';
+  document.getElementById('main').style.display  = 'none';
+  document.getElementById('login-token').value   = '';
+}
+
+function showErr(msg) {
+  const el = document.getElementById('login-err');
+  el.textContent = msg; el.style.display = '';
+}
+function showLoading(on) {
+  document.querySelector('#login button').disabled = on;
+  document.querySelector('#login button').textContent = on ? '驗證中…' : '登入';
+}
+
+// ── 月份選單 ─────────────────────────────────────────────
+function buildMonthSel() {
+  const sel = document.getElementById('msel');
+  sel.innerHTML = '';
+  const now = new Date();
+  for (let i = 0; i < 6; i++) {
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    const val = `${d.getFullYear()}/${String(d.getMonth()+1).padStart(2,'0')}`;
+    const opt = document.createElement('option');
+    opt.value = val;
+    opt.textContent = `${d.getFullYear()}年 ${d.getMonth()+1}月`;
+    if (i === 0) { opt.selected = true; curM = val; }
+    sel.appendChild(opt);
+  }
+  sel.onchange = () => { curM = sel.value; loadAndRender(); };
+}
+
+// ── 頁籤 ─────────────────────────────────────────────────
+function buildTabs() {
+  document.getElementById('vtabs').innerHTML =
+    (IS_ADMIN ? `<button class="tab ${curView==='progress'?'a':''}" onclick="setView('progress',this)">全組進度</button>` : '')
+    + `<button class="tab ${curView==='myrecords'?'a':''}" onclick="setView('myrecords',this)">${IS_ADMIN?'明細管理':'我的業績'}</button>`;
+}
+
+function setView(v, btn) {
+  curView = v;
+  document.querySelectorAll('.tab').forEach(b => b.classList.remove('a'));
+  btn.classList.add('a');
+  render();
+}
+
+// ── 載入資料 ──────────────────────────────────────────────
+async function loadAndRender() {
+  document.getElementById('content').innerHTML = `<div class="loading"><div class="spin"></div>載入中…</div>`;
+  const res = await apiGet({ action:'records', month:curM });
+  if (!res.ok) { toast('資料載入失敗：' + res.error); return; }
+  lifeRecs = res.life;
+  nonRecs  = res.non;
+  render();
+}
+
+// ── 渲染 ─────────────────────────────────────────────────
+function render() {
+  document.getElementById('top-title').textContent = IS_ADMIN ? '績效組　業績管理系統' : MY_NAME + '　我的業績';
+  document.getElementById('top-sub').textContent   = (IS_ADMIN ? '管理員視角　' : '') + curM;
+
+  if (curView === 'progress') renderProgress();
+  else renderMyRecords();
+}
+
+function sumP(arr) { return arr.reduce((a,r)=>a+r.premium,0); }
+
+function setMetrics(items) {
+  document.getElementById('metrics').innerHTML = items.map(m =>
+    `<div class="metric">
+      <div style="font-size:11px;color:#888;margin-bottom:4px">${m.l}</div>
+      <div style="font-size:17px;font-weight:500">${m.v}</div>
+      ${m.s ? `<div style="font-size:11px;color:#999;margin-top:2px">${m.s}</div>` : ''}
+    </div>`).join('');
+}
+
+// ── 全組進度 ──────────────────────────────────────────────
+function renderProgress() {
+  // 先依成員彙整
+  const byMember = {};
+  MEMBERS.forEach(m => {
+    byMember[m.id] = { life:[], non:[], name:m.name };
+  });
+  lifeRecs.forEach(r => { if (byMember[r.memberId]) byMember[r.memberId].life.push(r); });
+  nonRecs.forEach(r  => { if (byMember[r.memberId]) byMember[r.memberId].non.push(r); });
+
+  const rows = Object.entries(byMember).map(([id, d]) => ({
+    id, name:d.name,
+    life: sumP(d.life), non: sumP(d.non),
+    ln: d.life.length, nn: d.non.length,
+    total: sumP(d.life)+sumP(d.non)
+  }));
+
+  const tL = rows.reduce((a,r)=>a+r.life,0);
+  const tN = rows.reduce((a,r)=>a+r.non,0);
+  setMetrics([
+    {l:'全組人壽保費', v:`NT$${tL.toFixed(1)}萬`, s:`${lifeRecs.length}筆`},
+    {l:'全組產險保費', v:`NT$${tN.toFixed(1)}萬`, s:`${nonRecs.length}筆`},
+    {l:'全組合計',     v:`NT$${(tL+tN).toFixed(1)}萬`},
+    {l:'達標人數',     v:`${rows.filter(r=>r.total>=(TGT_LIFE+TGT_NON)).length} / ${rows.length}人`},
+  ]);
+
+  const sorted = rows.slice().sort((a,b)=>b.total-a.total);
+  const TGT = TGT_LIFE + TGT_NON;
+  document.getElementById('content').innerHTML = `<div class="card">
+    <div style="font-size:13px;font-weight:500;margin-bottom:12px">全組業績排行</div>
+    ${sorted.map((m,rank) => {
+      const p = Math.round(m.total/TGT*100);
+      const i = MEMBERS.findIndex(x=>x.id===m.id);
+      return `<div class="row" style="align-items:center">
+        <div style="width:18px;font-size:12px;color:#999;text-align:center">${rank+1}</div>
+        <div class="avatar" style="background:${AB[i%10]};color:${AT[i%10]}">${m.name[0]}</div>
+        <div style="flex:1;min-width:0">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;gap:4px;flex-wrap:wrap">
+            <span style="font-size:13px">${m.name}</span>
+            <span style="display:flex;gap:5px;align-items:center">
+              <span class="tag tl">人壽 ${m.life.toFixed(1)}萬</span>
+              <span class="tag tn">產險 ${m.non.toFixed(1)}萬</span>
+              <span class="tag ${p>=100?'ts2':p>=70?'tw':'td'}">${p>=100?'達標':p>=70?'進行中':'落後'}</span>
+            </span>
+          </div>
+          <div class="pb"><div class="pf" style="width:${Math.min(p,100)}%;background:${AT[i%10]}"></div></div>
+          <div style="font-size:10px;color:#999;margin-top:2px">合計 NT$${m.total.toFixed(1)}萬　人壽 ${m.ln}筆／產險 ${m.nn}筆</div>
+        </div>
+        <button class="btn" style="font-size:11px;padding:3px 9px" onclick="openPanel('${m.id}','${m.name}')">編輯</button>
+      </div>`;
+    }).join('')}
+  </div>`;
+}
+
+// ── 我的業績 ──────────────────────────────────────────────
+function renderMyRecords() {
+  if (IS_ADMIN) {
+    // 管理員：列出每人摘要
+    const byMember = {};
+    MEMBERS.forEach(m => { byMember[m.id] = {life:[],non:[],name:m.name}; });
+    lifeRecs.forEach(r => { if(byMember[r.memberId]) byMember[r.memberId].life.push(r); });
+    nonRecs.forEach(r  => { if(byMember[r.memberId]) byMember[r.memberId].non.push(r); });
+
+    const tL = sumP(lifeRecs), tN = sumP(nonRecs);
+    setMetrics([
+      {l:'全組人壽', v:`NT$${tL.toFixed(1)}萬`},
+      {l:'全組產險', v:`NT$${tN.toFixed(1)}萬`},
+      {l:'全組合計', v:`NT$${(tL+tN).toFixed(1)}萬`},
+      {l:'月份',     v:curM},
+    ]);
+
+    document.getElementById('content').innerHTML = `<div class="card">
+      <div style="font-size:13px;font-weight:500;margin-bottom:12px">明細管理</div>
+      ${MEMBERS.map((m,i) => {
+        const d = byMember[m.id]||{life:[],non:[]};
+        const l = sumP(d.life), n = sumP(d.non);
+        return `<div style="display:flex;align-items:center;justify-content:space-between;padding:9px 0;border-bottom:0.5px solid #eee">
+          <div style="display:flex;align-items:center;gap:8px">
+            <div class="avatar" style="background:${AB[i%10]};color:${AT[i%10]}">${m.name[0]}</div>
+            <span style="font-size:13px">${m.name}</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px">
+            <span class="tag tl">人壽 ${l.toFixed(1)}萬</span>
+            <span class="tag tn">產險 ${n.toFixed(1)}萬</span>
+            <button class="btn" style="font-size:11px;padding:3px 9px" onclick="openPanel('${m.id}','${m.name}')">編輯</button>
+          </div>
+        </div>`;
+      }).join('')}
+    </div>`;
+  } else {
+    // 組員：看自己的兩欄
+    const myLife = lifeRecs.filter(r=>r.memberId===MY_ID);
+    const myNon  = nonRecs.filter(r=>r.memberId===MY_ID);
+    const l = sumP(myLife), n = sumP(myNon), tot = l+n;
+    const p = Math.round(tot/(TGT_LIFE+TGT_NON)*100);
+
+    setMetrics([
+      {l:'人壽保費', v:`NT$${l.toFixed(1)}萬`, s:`${myLife.length}筆`},
+      {l:'產險保費', v:`NT$${n.toFixed(1)}萬`, s:`${myNon.length}筆`},
+      {l:'合計',     v:`NT$${tot.toFixed(1)}萬`, s:`達成 ${p}%`},
+      {l:'目標',     v:p>=100?'達標':p+'%', s:`目標 NT$${TGT_LIFE+TGT_NON}萬`},
+    ]);
+
+    document.getElementById('content').innerHTML = `
+      <div class="card" style="padding:12px 20px">
+        <div style="display:flex;align-items:center;gap:12px">
+          <div class="pb" style="flex:1"><div class="pf" style="width:${Math.min(p,100)}%;background:#185FA5"></div></div>
+          <span style="font-size:15px;font-weight:500;white-space:nowrap">${p}% 達成</span>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">${splitHTML(MY_ID, myLife, myNon)}</div>`;
+  }
+}
+
+function splitHTML(mid, myLife, myNon) {
+  const lH = myLife.map(r =>
+    `<div class="row" style="flex-direction:column;gap:4px">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start">
+        <div style="flex:1;min-width:0">
+          <div style="font-size:11px;line-height:1.4">${r.productName}</div>
+          <div style="display:flex;align-items:center;gap:5px;margin-top:3px">
+            <span style="font-size:10px;color:#999">${r.productCode}</span>
+            <span class="tag tl" style="font-size:10px">${r.period}</span>
+          </div>
+          <div style="font-size:12px;font-weight:500;color:#085041;margin-top:2px">NT$${r.premium}萬</div>
+        </div>
+        <button class="btn r" style="font-size:10px;padding:2px 7px;flex-shrink:0;margin-left:6px" onclick="delRecord('life',${r.rowId},'${mid}')">刪除</button>
+      </div>
+    </div>`).join('');
+
+  const nH = myNon.map(r => {
+    const ct = r.compulsory
+      ? r.compulsory.split(',').filter(Boolean).map(c=>{
+          const x=COMP.find(z=>z.id===c); return `<span class="tag tc" style="font-size:10px;margin-right:3px">${x?x.label:c}</span>`;
+        }).join('')
+      : '<span style="font-size:11px;color:#999">一般產險</span>';
+    return `<div class="row" style="flex-direction:column;gap:4px">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start">
+        <div style="flex:1;min-width:0">
+          ${ct}
+          ${r.note?`<div style="font-size:10px;color:#999;margin-top:2px">${r.note}</div>`:''}
+          <div style="font-size:12px;font-weight:500;color:#0C447C;margin-top:3px">NT$${r.premium}萬</div>
+        </div>
+        <button class="btn r" style="font-size:10px;padding:2px 7px;flex-shrink:0;margin-left:6px" onclick="delRecord('non',${r.rowId},'${mid}')">刪除</button>
+      </div>
+    </div>`;
+  }).join('');
+
+  return `
+    <div class="card">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+        <div style="display:flex;align-items:center;gap:6px">
+          <div style="width:8px;height:8px;border-radius:50%;background:#0F6E56"></div>
+          <span style="font-size:13px;font-weight:500">人壽</span>
+          <span style="font-size:11px;color:#888">NT$${sumP(myLife).toFixed(1)}萬</span>
+        </div>
+        <button class="btn g" style="font-size:11px;padding:3px 10px" onclick="openAddLife('${mid}')">＋ 新增</button>
+      </div>
+      ${myLife.length===0?'<div style="font-size:12px;color:#bbb;text-align:center;padding:16px 0">尚無紀錄</div>':lH}
+    </div>
+    <div class="card">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+        <div style="display:flex;align-items:center;gap:6px">
+          <div style="width:8px;height:8px;border-radius:50%;background:#185FA5"></div>
+          <span style="font-size:13px;font-weight:500">產險</span>
+          <span style="font-size:11px;color:#888">NT$${sumP(myNon).toFixed(1)}萬</span>
+        </div>
+        <button class="btn b" style="font-size:11px;padding:3px 10px" onclick="openAddNon('${mid}')">＋ 新增</button>
+      </div>
+      ${myNon.length===0?'<div style="font-size:12px;color:#bbb;text-align:center;padding:16px 0">尚無紀錄</div>':nH}
+    </div>`;
+}
+
+// ── 管理員編輯面板 ────────────────────────────────────────
+function openPanel(mid, mname) {
+  const mLife = lifeRecs.filter(r=>r.memberId===mid);
+  const mNon  = nonRecs.filter(r=>r.memberId===mid);
+  const l = sumP(mLife), n = sumP(mNon);
+
+  document.getElementById('modal-body').innerHTML = `
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+      <div>
+        <div style="font-size:14px;font-weight:500">${mname}　業績管理</div>
+        <div style="font-size:12px;color:#888;margin-top:2px">${curM}　人壽 NT$${l.toFixed(1)}萬 ／ 產險 NT$${n.toFixed(1)}萬</div>
+      </div>
+      <button class="btn" onclick="closeModal()" style="font-size:18px;padding:2px 8px">×</button>
+    </div>
+    <div style="display:flex;gap:8px;margin-bottom:14px">
+      <button class="btn g" style="flex:1;padding:8px" onclick="closeModal();openAddLife('${mid}','${mname}')">＋ 新增人壽</button>
+      <button class="btn b" style="flex:1;padding:8px" onclick="closeModal();openAddNon('${mid}','${mname}')">＋ 新增產險</button>
+    </div>
+    <div class="dv"><span>人壽　${mLife.length}筆</span></div>
+    ${mLife.length===0?'<div style="font-size:12px;color:#bbb;text-align:center;padding:8px">尚無人壽紀錄</div>':''}
+    ${mLife.map(r=>`
+      <div class="row">
+        <div style="flex:1;min-width:0">
+          <div style="font-size:12px">${r.productName}</div>
+          <div style="display:flex;gap:5px;margin-top:3px">
+            <span style="font-size:10px;color:#999">${r.productCode}</span>
+            <span class="tag tl" style="font-size:10px">${r.period}</span>
+          </div>
+          <div style="font-size:12px;font-weight:500;color:#085041;margin-top:2px">NT$${r.premium}萬</div>
+        </div>
+        <button class="btn r" style="font-size:11px;padding:2px 8px" onclick="delRecord('life',${r.rowId},'${mid}',true)">刪除</button>
+      </div>`).join('')}
+    <div class="dv" style="margin-top:14px"><span>產險　${mNon.length}筆</span></div>
+    ${mNon.length===0?'<div style="font-size:12px;color:#bbb;text-align:center;padding:8px">尚無產險紀錄</div>':''}
+    ${mNon.map(r=>{
+      const ct=r.compulsory?r.compulsory.split(',').filter(Boolean).map(c=>{const x=COMP.find(z=>z.id===c);return`<span class="tag tc" style="font-size:10px;margin-right:3px">${x?x.label:c}</span>`;}).join(''):'<span style="font-size:11px;color:#999">一般產險</span>';
+      return `<div class="row">
+        <div style="flex:1;min-width:0">${ct}
+          ${r.note?`<div style="font-size:10px;color:#999;margin-top:2px">${r.note}</div>`:''}
+          <div style="font-size:12px;font-weight:500;color:#0C447C;margin-top:2px">NT$${r.premium}萬</div>
+        </div>
+        <button class="btn r" style="font-size:11px;padding:2px 8px" onclick="delRecord('non',${r.rowId},'${mid}',true)">刪除</button>
+      </div>`;
+    }).join('')}
+    <div style="text-align:right;margin-top:14px"><button class="btn" onclick="closeModal();render()">關閉</button></div>`;
+  document.getElementById('modal').style.display='flex';
+}
+
+// ── 新增人壽 ──────────────────────────────────────────────
+function openAddLife(mid, mname) {
+  selProd = null; selPeriod = null;
+  const who = mname || MY_NAME;
+  document.getElementById('modal-body').innerHTML = `
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+      <div>
+        <div style="display:flex;align-items:center;gap:6px">
+          <div style="width:10px;height:10px;border-radius:50%;background:#0F6E56"></div>
+          <span style="font-size:14px;font-weight:500">新增人壽業績</span>
+        </div>
+        <div style="font-size:12px;color:#888;margin-top:3px">${who}　${curM}</div>
+      </div>
+      <button class="btn" onclick="closeModal()" style="font-size:18px;padding:2px 8px">×</button>
+    </div>
+    <div class="fl">
+      <label>商品名稱或代號</label>
+      <div class="sb">
+        <input class="input" id="ps" placeholder="輸入名稱或代號，例：PFT、分紅、醫療…" oninput="doSearch(this.value)">
+        <div class="dd" id="pdd" style="display:none"></div>
+      </div>
+      <div id="spb" style="display:none;margin-top:8px">
+        <div style="padding:8px 10px;background:#E1F5EE;border-radius:8px">
+          <div style="font-size:12px;font-weight:500;color:#085041" id="spn"></div>
+          <div style="font-size:11px;color:#0F6E56;margin-top:1px;opacity:.85" id="spc"></div>
+        </div>
+      </div>
+    </div>
+    <div class="fl" id="period-sec" style="display:none">
+      <label>繳費年期</label>
+      <div class="period-grid" id="pgrid"></div>
+      <div style="font-size:11px;color:#999;margin-top:6px" id="phint">請選擇年期</div>
+    </div>
+    <div class="fl">
+      <label>保費（萬元）</label>
+      <input class="input" id="rpm" type="number" min="0.1" step="0.1" placeholder="例：35.5">
+    </div>
+    <div class="fl">
+      <label>備註（選填）</label>
+      <input class="input" id="rnote" placeholder="客戶姓名、保單號碼…">
+    </div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px">
+      <button class="btn" onclick="closeModal()">取消</button>
+      <button class="btn g" onclick="saveLife('${mid}','${who}')">儲存</button>
+    </div>`;
+  document.getElementById('modal').style.display='flex';
+}
+
+function doSearch(q) {
+  clearTimeout(searchTmr);
+  searchTmr = setTimeout(()=>{
+    const dd = document.getElementById('pdd');
+    if (!q.trim()) { dd.style.display='none'; return; }
+    const kw = q.toLowerCase();
+    const hits = PRODS.filter(p=>p.name.toLowerCase().includes(kw)||p.code.toLowerCase().includes(kw)).slice(0,10);
+    dd.innerHTML = hits.length===0
+      ? '<div style="padding:10px 12px;font-size:12px;color:#999">找不到相符商品</div>'
+      : hits.map(p=>`<div class="di" onclick="selProd2(${PRODS.indexOf(p)})">
+          <div>${p.name}</div><div class="dc">${p.code}　${p.periods.join(' / ')}</div>
+        </div>`).join('');
+    dd.style.display='block';
+  }, 150);
+}
+
+function selProd2(idx) {
+  selProd = PRODS[idx]; selPeriod = null;
+  document.getElementById('ps').value = selProd.name;
+  document.getElementById('pdd').style.display = 'none';
+  document.getElementById('spn').textContent = selProd.name;
+  document.getElementById('spc').textContent = selProd.code;
+  document.getElementById('spb').style.display = 'block';
+  const grid = document.getElementById('pgrid');
+  const hint = document.getElementById('phint');
+  if (selProd.periods.length === 1) {
+    selPeriod = selProd.periods[0];
+    grid.innerHTML = `<div class="period-btn sel">${selPeriod}</div>`;
+    hint.textContent = '此商品僅有一種年期，已自動選取';
+    hint.style.color = '#0F6E56';
+  } else {
+    grid.innerHTML = selProd.periods.map(pd=>
+      `<div class="period-btn" onclick="choosePeriod(this,'${pd}')">${pd}</div>`).join('');
+    hint.textContent = '請選擇年期';
+    hint.style.color = '#999';
+  }
+  document.getElementById('period-sec').style.display='block';
+}
+
+function choosePeriod(el, pd) {
+  selPeriod = pd;
+  document.querySelectorAll('#pgrid .period-btn').forEach(b=>b.classList.remove('sel'));
+  el.classList.add('sel');
+  document.getElementById('phint').textContent = '已選：' + pd;
+  document.getElementById('phint').style.color = '#0F6E56';
+}
+
+async function saveLife(mid, mname) {
+  if (!selProd)   { alert('請先選擇商品'); return; }
+  if (!selPeriod) { alert('請選擇繳費年期'); return; }
+  const pr = parseFloat(document.getElementById('rpm').value);
+  if (!pr||pr<=0) { alert('請輸入有效保費金額'); return; }
+  const note = document.getElementById('rnote').value.trim();
+
+  const btn = document.querySelector('#modal-body .btn.g');
+  btn.disabled=true; btn.textContent='儲存中…';
+
+  const res = await apiPost({ action:'addLife', data:{
+    month: curM, memberId: mid, memberName: mname,
+    productCode: selProd.code, productName: selProd.name,
+    period: selPeriod, premium: pr, note
+  }});
+
+  if (res.ok) { toast('人壽業績已儲存'); closeModal(); await loadAndRender(); }
+  else { alert('儲存失敗：' + res.error); btn.disabled=false; btn.textContent='儲存'; }
+}
+
+// ── 新增產險 ──────────────────────────────────────────────
+function openAddNon(mid, mname) {
+  chkSet.clear();
+  const who = mname || MY_NAME;
+  document.getElementById('modal-body').innerHTML = `
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+      <div>
+        <div style="display:flex;align-items:center;gap:6px">
+          <div style="width:10px;height:10px;border-radius:50%;background:#185FA5"></div>
+          <span style="font-size:14px;font-weight:500">新增產險業績</span>
+        </div>
+        <div style="font-size:12px;color:#888;margin-top:3px">${who}　${curM}</div>
+      </div>
+      <button class="btn" onclick="closeModal()" style="font-size:18px;padding:2px 8px">×</button>
+    </div>
+    <div class="fl">
+      <label>強制險（可複選，不勾選為一般產險）</label>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        ${COMP.map(ct=>`
+          <div class="ci" id="ci-${ct.id}" onclick="tCheck('${ct.id}')">
+            <div class="cb" id="cb-${ct.id}"><span id="ck-${ct.id}" style="display:none">✓</span></div>
+            <span style="font-size:13px">${ct.label}</span>
+          </div>`).join('')}
+      </div>
+    </div>
+    <div class="fl">
+      <label>保費（萬元）</label>
+      <input class="input" id="npm" type="number" min="0.1" step="0.1" placeholder="例：2.5">
+    </div>
+    <div class="fl">
+      <label>備註（選填）</label>
+      <input class="input" id="nnote" placeholder="客戶姓名、車牌號碼…">
+    </div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px">
+      <button class="btn" onclick="closeModal()">取消</button>
+      <button class="btn b" onclick="saveNon('${mid}','${who}')">儲存</button>
+    </div>`;
+  document.getElementById('modal').style.display='flex';
+}
+
+function tCheck(id) {
+  const item=document.getElementById('ci-'+id);
+  const ck=document.getElementById('ck-'+id);
+  if(chkSet.has(id)){chkSet.delete(id);item.classList.remove('ck');ck.style.display='none';}
+  else{chkSet.add(id);item.classList.add('ck');ck.style.display='';}
+}
+
+async function saveNon(mid, mname) {
+  const pr = parseFloat(document.getElementById('npm').value);
+  if (!pr||pr<=0) { alert('請輸入有效保費金額'); return; }
+  const note = document.getElementById('nnote').value.trim();
+  const comp = Array.from(chkSet);
+
+  const btn = document.querySelector('#modal-body .btn.b');
+  btn.disabled=true; btn.textContent='儲存中…';
+
+  const res = await apiPost({ action:'addNon', data:{
+    month: curM, memberId: mid, memberName: mname,
+    compulsory: comp, premium: pr, note
+  }});
+
+  if (res.ok) { toast('產險業績已儲存'); closeModal(); await loadAndRender(); }
+  else { alert('儲存失敗：' + res.error); btn.disabled=false; btn.textContent='儲存'; }
+}
+
+// ── 刪除 ─────────────────────────────────────────────────
+async function delRecord(type, rowId, mid, fromPanel=false) {
+  if (!confirm('確定刪除這筆業績？')) return;
+  const res = await apiPost({ action: type==='life'?'deleteLife':'deleteNon', data:{ rowId, memberId:mid }});
+  if (res.ok) {
+    toast('已刪除');
+    if (fromPanel) closeModal();
+    await loadAndRender();
+  } else {
+    alert('刪除失敗：' + res.error);
+  }
+}
+
+// ── 工具 ─────────────────────────────────────────────────
+function closeModal() { document.getElementById('modal').style.display='none'; }
+
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(()=>el.classList.remove('show'), 2200);
+}
+
+// 點 modal 背景關閉
+document.getElementById('modal').addEventListener('click', e=>{
+  if (e.target===e.currentTarget) closeModal();
+});
+</script>
+</body>
+</html>
